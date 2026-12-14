@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบตรวจสอบจบด้วยตนเอง (CDM Self-Degree Audit System)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style id="pageStyle"></style>
+<style>
+:root{--red-bg:#FEF2F2;--red-bd:#FCA5A5;--red-tx:#991B1B;--grn-bg:#F0FDF4;--grn-bd:#86EFAC;--grn-tx:#166534;
+--blu-bg:#EFF6FF;--blu-bd:#60A5FA;--blu-tx:#1E40AF;--gry-bg:#F3F4F6;--gry-bd:#D1D5DB;--gry-tx:#6B7280;--pri:#0f766e}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Thai',sans-serif;background:#f1f5f4;color:#1f2937;font-size:14px}
+.wrap{max-width:1400px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:4px 0 10px;color:var(--pri)}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:3px;flex:1;min-width:170px}
+.f label{font-size:12px;color:#6b7280}
+input,select{font:inherit;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;width:100%}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--pri);color:#fff;font-weight:600}
+button.sec{background:#e5e7eb;color:#374151}
+.seg{display:flex;border:1px solid #d1d5db;border-radius:8px;overflow:hidden}
+.seg button{background:#fff;color:#374151;border-radius:0;font-weight:500}
+.seg button.on{background:var(--pri);color:#fff}
+.stats{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.stat b{font-size:20px;color:var(--pri)}
+.bar{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;flex:1;min-width:160px}
+.bar i{display:block;height:100%;background:#4ade80;width:0;transition:width .3s}
+#selbar{position:sticky;top:0;z-index:20;background:var(--blu-bg);border:1.5px dashed var(--blu-bd);color:var(--blu-tx);border-radius:10px;padding:8px 12px;margin-bottom:10px;display:none;align-items:center;gap:10px}
+#selbar span{flex:1}
+#results{max-height:230px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.chip{display:flex;gap:8px;align-items:center;border:1px solid #d1d5db;border-radius:8px;padding:6px 9px;background:#fff;cursor:grab;user-select:none;-webkit-user-select:none}
+.chip.on{border-color:var(--blu-bd);background:var(--blu-bg);color:var(--blu-tx)}
+.chip .cd{font-weight:700;font-size:12px;min-width:78px}
+.chip .nm{flex:1;font-size:13px}
+.chip .cr{font-size:12px;color:#6b7280}
+.chip .tag{font-size:10px;background:#fef3c7;color:#92400e;border-radius:99px;padding:1px 7px}
+.chip .del{background:transparent;color:#9ca3af;padding:0 4px;font-size:16px}
+.chip.add{border:1.5px dashed var(--pri);color:var(--pri);font-weight:600;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin:4px 0 8px}
+.legend span{padding:2px 9px;border-radius:99px;border:1px solid}
+.l1{background:var(--red-bg);border-color:var(--red-bd);color:var(--red-tx)}
+.l2{background:var(--grn-bg);border-color:var(--grn-bd);color:var(--grn-tx)}
+.l3{background:var(--blu-bg);border-color:var(--blu-bd);color:var(--blu-tx);border-style:dashed!important}
+.l4{background:var(--gry-bg);border-color:var(--gry-bd);color:var(--gry-tx)}
+/* sheet */
+.sheet{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px}
+.sheetInner{transform-origin:0 0;background:#fff}
+.sh-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--pri);padding-bottom:6px;margin-bottom:8px}
+.sh-head h2{margin:0;font-size:16px;color:var(--pri)}
+.sh-head .info{font-size:13px}
+.sh-sum{font-size:12px;margin-bottom:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.sh-sum .bar{max-width:260px}
+.boardwrap{overflow-x:auto}
+.board.land{display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));gap:8px;align-items:start}
+.term{display:flex;flex-direction:column;gap:5px}
+.th{background:#d1e7e4;color:#0b4f4a;font-weight:700;text-align:center;border-radius:6px;padding:4px;font-size:12px;border:1px solid #9ccfc9}
+.th.su{background:#fef3c7;border-color:#fcd34d;color:#92400e;margin-top:4px}
+.tc{text-align:center;font-weight:700;font-size:11px;color:#374151}
+.slots{display:flex;flex-direction:column;gap:5px}
+.board.port .term{display:grid;grid-template-columns:78px 1fr;gap:6px;margin-bottom:6px}
+.board.port .tcol{display:flex;flex-direction:column;gap:4px}
+.board.port .slots{display:grid;grid-template-columns:repeat(4,1fr)}
+.fixed .board.land{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.fixed .boardwrap{overflow:visible}
+.slot{position:relative;border:1.5px solid var(--red-bd);background:var(--red-bg);color:var(--red-tx);border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.3;cursor:pointer;min-height:66px;display:flex;flex-direction:column;gap:2px}
+.slot .sr{display:flex;justify-content:space-between;font-size:11px;font-weight:700}
+.slot .sn{font-size:12px}
+.slot .sf{margin-top:auto;font-size:10.5px}
+.slot.done{background:var(--grn-bg);border-color:var(--grn-bd);color:var(--grn-tx)}
+.slot.can{background:var(--blu-bg);border:1.5px dashed var(--blu-bd);color:var(--blu-tx)}
+.slot.warn{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+.slot .pw{font-size:10.5px;font-weight:600}
+.l5{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+.extra{margin-top:10px;border:1.5px dashed var(--gry-bd);background:var(--gry-bg);color:var(--gry-tx);border-radius:10px;padding:8px 10px;font-size:12px}
+.extra.has{border:1.5px solid #FCD34D;background:#FFFBEB;color:#92400E}
+.extra.can{background:var(--blu-bg);border:1.5px dashed var(--blu-bd);color:var(--blu-tx);cursor:pointer}
+.extra.over{box-shadow:0 0 0 3px #93c5fd}
+.extra h4{margin:0 0 4px;font-size:13px}
+.extra ol{margin:4px 0 0 18px;padding:0}
+.extra .xe{background:transparent;color:inherit;padding:0 5px;font-size:15px}
+.tip{background:#FFFBEB;border:1px solid #FCD34D;color:#92400E;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:13px}
+.tip ul{margin:4px 0 0 18px;padding:0}
+.stamp{text-align:right;font-size:11px;color:#4b5563;margin-top:6px}
+.hint{font-size:12px;background:#FFFBEB;border:1px solid #FCD34D;color:#92400E;border-radius:8px;padding:6px 8px;margin-top:8px}
+.slot.over{box-shadow:0 0 0 3px #93c5fd}
+.slot.locked{background:var(--gry-bg);border-color:var(--gry-bd);color:var(--gry-tx);cursor:not-allowed}
+.slot .lm{font-size:10.5px}
+.slot .x{position:absolute;right:3px;bottom:3px;background:rgba(22,101,52,.12);color:var(--grn-tx);width:20px;height:20px;padding:0;border-radius:50%;line-height:18px;font-size:14px}
+/* modal & toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:380px;max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 10px;font-size:16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;display:none;max-width:90vw;text-align:center}
+#printHost{position:absolute;left:-20000px;top:0}
+#printHost .sheet{position:relative;overflow:hidden;border-radius:0;box-shadow:none;padding:0;background:#fff}
+#printHost .sheetInner{padding:6px}
+@media print{
+  body>*:not(#printHost){display:none!important}
+  #printHost{position:static!important;left:auto!important}
+  html,body{background:#fff}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1>ระบบตรวจสอบจบด้วยตนเอง (CDM Self-Degree Audit System)<br><small style="font-size:13px;font-weight:500;color:#4b5563">ภาควิชาการออกแบบและบริหารงานก่อสร้าง (CDM)</small></h1>
+
+  <div class="card">
+    <div class="row">
+      <div class="f" style="flex:2;min-width:240px"><label>แผนผังหลักสูตร</label><select id="plan"></select></div>
+      <div class="f"><label>ชื่อ-สกุลนักศึกษา</label><input id="stName" placeholder="ชื่อ-สกุล"></div>
+      <div class="f" style="max-width:190px"><label>รหัสนักศึกษา</label><input id="stId" inputmode="numeric" placeholder="รหัสนักศึกษา"></div>
+    </div>
+    <div id="planTip" class="tip" style="display:none"></div>
+    <div class="row" style="margin-top:10px">
+      <div class="f" style="flex:none;min-width:0"><label>แนวกระดาษ</label>
+        <div class="seg"><button id="oL">แนวนอน</button><button id="oP">แนวตั้ง</button></div></div>
+      <button id="bPrint">พิมพ์ / บันทึก PDF (1 หน้า A4)</button>
+      <button id="bPng">บันทึกเป็นรูปภาพ (PNG)</button>
+      <button id="bReset" class="sec">ล้างผังนี้</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat">หน่วยกิตที่ผ่านแล้ว <b id="sPass">0</b> / <b id="sTot">0</b></div>
+      <div class="stat">วิชา/ช่องที่ขาด <b id="sMiss" style="color:var(--red-tx)">0</b></div>
+      <div class="stat">ติดวิชาบังคับก่อน <b id="sWarn" style="color:#92400E">0</b></div>
+      <div class="stat">วิชา/ช่องที่เกิน <b id="sExtra" style="color:#92400E">0</b></div>
+      <div class="bar"><i id="sBar"></i></div>
+      <div id="sPct" style="font-weight:700">0%</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <input id="q" placeholder="ค้นหารหัสวิชา / ชื่อวิชา (ถ้าไม่พบ เพิ่มเป็นวิชาเลือกเสรีได้)" autocomplete="off">
+    <div id="focusNote" style="display:none;font-size:12px;color:var(--blu-tx);margin-top:6px"></div>
+    <div id="results"></div>
+    <div style="font-size:11px;color:#6b7280;margin-top:6px">📱 <b>มือถือ:</b> แตะ-แตะ (แตะที่วิชา แล้วแตะช่องสีฟ้าที่ต้องการวาง) &nbsp;·&nbsp; 💻 <b>คอมพิวเตอร์:</b> ลาก-วาง หรือ แตะ-แตะ ก็ได้</div>
+  </div>
+
+  <div id="selbar"><span id="selTxt"></span><button class="sec" id="selX">ยกเลิก</button></div>
+
+  <div class="legend"><span class="l1">ยังไม่ได้ลงวิชา</span><span class="l2">✓ ลงครบถูกต้อง</span><span class="l5">⚠ ติดวิชาบังคับก่อน</span><span class="l3">วางได้</span><span class="l4">🔒 ล็อกอยู่</span></div>
+
+  <div class="sheet" id="sheet"><div class="sheetInner">
+    <div class="sh-head">
+      <div><div style="font-size:11px;color:#4b5563">ระบบตรวจสอบจบด้วยตนเอง (CDM Self-Degree Audit System) · ภาควิชาการออกแบบและบริหารงานก่อสร้าง</div><h2 id="shTitle"></h2></div>
+      <div class="info">ชื่อ-สกุล: <b id="shName">-</b> &nbsp; รหัสนักศึกษา: <b id="shId">-</b></div>
+    </div>
+    <div class="sh-sum"><span>หน่วยกิตที่ผ่านแล้ว <b id="shPass"></b> / <b id="shTot"></b></span><span>ขาดอีก <b id="shMiss"></b> ช่อง</span><span>ติดวิชาบังคับก่อน <b id="shWarn"></b> ช่อง</span><span>เรียนเกิน <b id="shExtra"></b> วิชา (<b id="shExtraCr"></b> หน่วยกิต)</span><div class="bar"><i id="shBar"></i></div></div>
+    <div class="boardwrap"><div id="board" class="board land"></div></div>
+    <div id="extra" class="extra empty"></div>
+  </div></div>
+</div>
+
+<div class="modal" id="mCustom"><div class="box">
+  <h3>เพิ่มวิชาที่ไม่พบในระบบ</h3>
+  <div class="f"><label>รหัสวิชา</label><input id="cCode" readonly></div>
+  <div class="f" style="margin-top:8px"><label>ชื่อวิชา (ไม่บังคับ)</label><input id="cName" placeholder="ชื่อวิชา"></div>
+  <div class="f" style="margin-top:8px"><label>หน่วยกิต</label>
+    <select id="cCr"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div>
+  <div class="f" style="margin-top:8px"><label>วิชานี้อยู่ในกลุ่มวิชาใดตามหลักสูตร</label><select id="cGrp"></select></div>
+  <div class="hint" id="cHint"></div>
+  <p style="font-size:12px;color:#6b7280">วิชาจะวางได้ในช่องของกลุ่มที่เลือก (ถ้าช่องกลุ่มนั้นเต็มแล้วจึงล้นไปวิชาเลือกเสรีได้) ข้อมูลเก็บในเครื่องนี้เท่านั้น</p>
+  <div class="row" style="justify-content:flex-end"><button class="sec" id="cCancel">ยกเลิก</button><button id="cOk">เพิ่มวิชา</button></div>
+</div></div>
+
+<div class="modal" id="mImg"><div class="box" style="max-width:640px">
+  <h3>รูปภาพผังหลักสูตร</h3>
+  <img id="pngImg" style="width:100%;border:1px solid #e5e7eb;border-radius:8px" alt="ผังหลักสูตร">
+  <p style="font-size:12px;color:#6b7280">หากไม่ดาวน์โหลดอัตโนมัติ ให้กดปุ่มด้านล่าง หรือแตะค้างที่รูปเพื่อบันทึก</p>
+  <div class="row" style="justify-content:flex-end"><button class="sec" id="iClose">ปิด</button><a id="pngDl"><button>ดาวน์โหลด PNG</button></a></div>
+</div></div>
+
+<div id="toast"></div>
+<div id="printHost"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const FREE = 'วิชาเลือกเสรี', T_REQ = 'วิชาบังคับระบุรหัส', T_GRP = 'วิชาเลือกตามกลุ่ม', T_FREE = 'วิชาเลือกเสรี';
+const KEY = 'cdm_grad_v1';
+let D = null, CM = {}, GL = {}, GS = {}, PS = {}, slotMap = {};
+let S = { planId: '', name: '', sid: '', orient: 'land', place: {}, custom: {} };
+let sel = null, drag = null, focusSlot = null, query = '';
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3200); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v) S = Object.assign(S, v); } catch (e) {} }
+
+google.script.run.withSuccessHandler(init).withFailureHandler(e => { $('#app').insertAdjacentHTML('afterbegin', '<div class="card" style="color:#991b1b">โหลดข้อมูลไม่สำเร็จ: ' + esc(e.message || e) + '</div>'); }).getAppData();
+
+function init(d) {
+  D = d; CM = {}; GL = {}; slotMap = {};
+    D.groups.forEach(g => { GL[g.name] = g.lock; GS[g.name] = g.show; });
+  PS = {}; (D.planShow || []).forEach(x => PS[x.plan + '|' + x.group] = x.show);
+  D.slots.forEach(s => slotMap[s.id] = s);
+  load();
+  if (!D.plans.length) { toast('ไม่พบแผนผังที่เปิดใช้งาน'); return; }
+  if (!D.plans.some(p => p.id === S.planId)) { S.planId = D.plans[0].id; S.orient = D.plans[0].orient; }
+  $('#plan').innerHTML = D.plans.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  buildCM();
+  $('#plan').value = S.planId; $('#stName').value = S.name; $('#stId').value = S.sid;
+  bind(); render();
+}
+
+/* ---------- helpers ---------- */
+const getC = code => S.custom[code] || CM[code];
+const sgOf = s => String(s.group || '').split(',').map(x => x.trim()).filter(Boolean);
+function planTokens() { const p = D.plans.find(x => x.id === S.planId) || {}; return (p.cur || []).concat([S.planId]).map(x => x.toLowerCase()); }
+/* รวมรายวิชาที่ใช้ได้กับแผนปัจจุบัน: แถวที่ระบุรหัสหลักสูตรตรงกับแผน มาก่อนแถวที่เว้นว่าง (ว่าง = ทุกหลักสูตร) */
+function buildCM() {
+  const tk = planTokens(), by = {};
+  D.courses.forEach(c => {
+    const b = by[c.code] = by[c.code] || { all: [], sp: [] };
+    if (!c.cur || !c.cur.length) b.all.push(c);
+    else if (c.cur.some(t => tk.indexOf(t.toLowerCase()) >= 0)) b.sp.push(c);
+  });
+  CM = {};
+  Object.keys(by).forEach(code => {
+    const rows = by[code].sp.length ? by[code].sp : by[code].all; if (!rows.length) return;
+    const g = []; rows.forEach(r => r.groups.forEach(x => { if (g.indexOf(x) < 0) g.push(x); }));
+    CM[code] = { code: code, name: rows[0].name, credits: rows[0].credits, groups: g, overflow: rows.some(r => r.overflow) };
+  });
+}
+const pm = () => S.place[S.planId] || (S.place[S.planId] = {});
+const ex = () => { S.extra = S.extra || {}; return S.extra[S.planId] || (S.extra[S.planId] = []); };
+const isPlaced = code => Object.values(pm()).indexOf(code) >= 0 || ex().indexOf(code) >= 0;
+/* วิชาเกินหลักสูตร: วางได้เมื่อไม่มีช่องว่างช่องใดในผังรับวิชานี้ได้แล้ว */
+function canExtra(code) {
+  const c = getC(code); if (!c) return { ok: false, reason: 'ไม่พบวิชานี้' };
+  if (isPlaced(code)) return { ok: false, reason: 'รหัสวิชานี้วางในผังแล้ว' };
+  if (planSlots().some(s => canPlace(code, s).ok)) return { ok: false, reason: 'ยังมีช่องในผังที่วางวิชานี้ได้ ให้วางในช่องก่อน' };
+  return { ok: true };
+}
+function tryExtra(code) {
+  if (!code) return; const r = canExtra(code);
+  if (!r.ok) { toast(r.reason); return; }
+  ex().push(code); sel = null; save(); render(); toast('เพิ่มในรายการ “เรียนเกินหน่วยกิตที่กำหนด” แล้ว');
+}
+function renderExtra() {
+  const el = $('#extra'), list = ex();
+  if (!list.length) { el.className = 'extra empty'; el.innerHTML = '<b>วิชาที่เรียนเกินหลักสูตร</b> — ใช้เมื่อช่องในผังหลักสูตรเต็มหมดแล้ว (นับเป็นหน่วยกิตส่วนเกิน)'; return; }
+  let tot = 0;
+  const li = list.map(c => { const x = getC(c); tot += x ? Number(x.credits) || 0 : 0; return `<li>${esc(c)} ${esc(x ? x.name : '')} ${x ? x.credits : 0} หน่วยกิต <button class="xe" data-xe="${esc(c)}" title="ลบ">×</button></li>`; }).join('');
+  el.className = 'extra has';
+  el.innerHTML = `<h4>⚠ เรียนเกินหน่วยกิตที่กำหนดในหลักสูตรนี้ (${list.length} วิชา รวม ${tot} หน่วยกิต)</h4><ol>${li}</ol>`;
+}
+const planSlots = () => D.slots.filter(s => s.plan === S.planId);
+const allCourses = () => Object.values(CM).concat(Object.values(S.custom));
+
+function canPlace(code, s) {
+  const c = getC(code), m = pm(), ps = planSlots();
+  if (!c) return { ok: false, reason: 'ไม่พบวิชานี้' };
+  if (m[s.id]) return { ok: false, reason: 'ช่องนี้มีวิชาแล้ว' };
+  if (isPlaced(code)) return { ok: false, reason: 'รหัสวิชานี้วางในผังแล้ว (1 รหัสวางได้ 1 ช่อง)' };
+  if (s.type === T_REQ) return code === s.req ? { ok: true } : { ok: false, reason: `ช่องนี้ต้องเป็นวิชา ${s.req} เท่านั้น` };
+  if (s.type === T_GRP) return sgOf(s).some(g => c.groups.indexOf(g) >= 0) ? { ok: true } : { ok: false, reason: `วิชานี้ไม่อยู่ในกลุ่ม “${sgOf(s).length > 1 ? s.text : s.group}”` };
+  // ช่องวิชาเลือกเสรี
+  if (c.groups.indexOf(FREE) >= 0) return { ok: true };
+  if (!c.overflow) return { ok: false, reason: 'วิชานี้ไม่สามารถนับเป็นวิชาเลือกเสรีได้' };
+  if (ps.some(x => x.type === T_REQ && x.req === code)) return { ok: false, lock: true, reason: 'เป็นวิชาบังคับของแผนนี้ ต้องลงช่องของตนเอง' };
+  for (const g of c.groups) {
+    if (!GL[g]) continue;
+    const empty = ps.filter(x => x.type === T_GRP && sgOf(x).indexOf(g) >= 0 && !m[x.id]).length;
+    if (empty) return { ok: false, lock: true, reason: `ต้องลงกลุ่ม “${g}” ให้ครบก่อน (เหลือ ${empty} ช่อง)` };
+  }
+  return { ok: true };
+}
+/* วิชาบังคับก่อน: คืนรายการข้อความเตือนของวิชา code ที่วางในช่อง s */
+function warnings(code, s) {
+  const ps = planSlots(), m = pm(), out = [];
+  (D.pre || []).forEach(r => {
+    if (r.course !== code || (r.plan && r.plan !== S.planId)) return;
+    if (!ps.some(x => x.type === T_REQ && x.req === r.pre)) return; // แผนนี้ไม่มีวิชาต้นลูกศร
+    const nm = getC(r.pre) ? ' ' + getC(r.pre).name : '';
+    const pid = Object.keys(m).find(k => m[k] === r.pre);
+    if (!pid) out.push(`ต้องลง ${r.pre}${nm} ก่อน`);
+    else if (slotMap[pid].order >= s.order) out.push(`${r.pre}${nm} ต้องอยู่เทอมก่อนหน้า`);
+  });
+  return out;
+}
+function place(id, code) {
+  pm()[id] = code; save(); render();
+  const w = warnings(code, slotMap[id]);
+  if (w.length) toast('วางแล้ว แต่ติดเงื่อนไข: ' + w.join(' / '));
+}
+function unplace(id) {
+  const code = pm()[id];
+  const deps = Object.keys(pm()).filter(k => k !== id && (D.pre || []).some(r => r.pre === code && r.course === pm()[k] && (!r.plan || r.plan === S.planId)));
+  delete pm()[id]; save(); render();
+  if (deps.length) toast('วิชาที่ใช้วิชานี้เป็นวิชาบังคับก่อน ' + deps.map(k => pm()[k]).join(', ') + ' จะไม่ครบเงื่อนไข');
+}
+
+/* ---------- render ---------- */
+const TIP_DEFAULT = ['นักศึกษาต้องเรียนและผ่านครบตามแผนผังหลักสูตรของตนเอง ดังนั้นโปรดเลือกผังหลักสูตรให้ถูกต้อง',
+  'หลักสูตร พ.ศ. 2565 สำหรับนักศึกษา ตั้งแต่รหัส 65-69 (5 ปี)', 'หลักสูตร พ.ศ. 2570 สำหรับนักศึกษา ตั้งแต่รหัส 70-74 (5 ปี)'];
+function renderTip() {
+  const t = (D.tips === null || D.tips === undefined) ? TIP_DEFAULT : D.tips, el = $('#planTip');
+  if (!t.length) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<b>⚠ ' + esc(t[0]) + '</b>' + (t.length > 1 ? '<ul>' + t.slice(1).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
+}
+function render() { renderTip(); renderStats(); renderBoard(); renderResults(); renderSel(); renderExtra(); applyStates(); }
+
+function renderStats() {
+  const ps = planSlots(), m = pm();
+  let tot = 0, pass = 0, miss = 0, warn = 0;
+  ps.forEach(s => { tot += s.credits; const c = m[s.id] && getC(m[s.id]);
+    if (!c) miss++; else if (warnings(c.code, s).length) warn++; else pass += Number(c.credits) || 0; });
+  const exList = ex(); let exCr = 0;
+  exList.forEach(c => { const x = getC(c); if (x) exCr += Number(x.credits) || 0; });
+  pass += exCr;
+  const pct = tot ? Math.round(pass / tot * 100) : 0;
+  [['sPass', pass], ['sTot', tot], ['sMiss', miss], ['shPass', pass], ['shTot', tot], ['shMiss', miss], ['sWarn', warn], ['shWarn', warn], ['sExtra', exList.length], ['shExtra', exList.length], ['shExtraCr', exCr]].forEach(a => $('#' + a[0]).textContent = a[1]);
+  $('#sPct').textContent = pct + '%'; $('#sBar').style.width = Math.min(100, pct) + '%'; $('#shBar').style.width = Math.min(100, pct) + '%';
+  const p = D.plans.find(x => x.id === S.planId);
+  $('#shTitle').textContent = 'ผังหลักสูตร ' + (p ? p.name : '');
+  $('#shName').textContent = S.name || '-'; $('#shId').textContent = S.sid || '-';
+  $('#oL').classList.toggle('on', S.orient === 'land'); $('#oP').classList.toggle('on', S.orient === 'port');
+}
+
+function slotHTML(s) {
+  const c = pm()[s.id] && getC(pm()[s.id]);
+  if (c) {
+    const w = warnings(c.code, s);
+    return `<div class="slot ${w.length ? 'warn' : 'done'}" data-id="${s.id}"><div class="sr"><span>${esc(c.code)}</span><span>${c.credits}</span></div><div class="sn">${esc(c.name)}</div>${w.length ? '<div class="pw">⚠ ' + esc(w.join(' / ')) + '</div>' : '<div class="sf">✓ ผ่านแล้ว</div>'}<button class="x" data-x="${s.id}" title="ลบออกจากช่อง">×</button></div>`;
+  }
+  const code = s.type === T_REQ ? s.req : (s.show || PS[S.planId + '|' + s.group] || GS[s.group] || 'xxxxxxxxx');
+  return `<div class="slot" data-id="${s.id}"><div class="sr"><span>${esc(code)}</span><span>${s.credits}</span></div><div class="sn">${esc(s.text)}</div><div class="sf">ยังไม่ได้ลงวิชา</div><div class="lm"></div></div>`;
+}
+
+function renderBoard() {
+  const ps = planSlots(), terms = [];
+  ps.forEach(s => { let t = terms.find(x => x.order === s.order); if (!t) { t = { order: s.order, name: s.term, slots: [] }; terms.push(t); } t.slots.push(s); });
+  terms.sort((a, b) => a.order - b.order);
+  const cols = [];
+  terms.forEach(t => { if (/^ภาคฤดูร้อน/.test(t.name) && cols.length) cols[cols.length - 1].su.push(t); else cols.push({ main: t, su: [] }); });
+  const cr = t => t.slots.reduce((a, s) => a + s.credits, 0);
+  const b = $('#board'); b.className = 'board ' + S.orient; b.style.setProperty('--n', cols.length);
+  b.innerHTML = cols.map(c => {
+    let h = `<div class="term"><div class="th">${esc(c.main.name)}</div>`;
+    h += `<div class="tcol"><div class="slots">${c.main.slots.map(slotHTML).join('')}</div><div class="tc">- ${cr(c.main)} หน่วยกิต -</div>`;
+    c.su.forEach(t => { h += `<div class="th su">${esc(t.name)}</div><div class="slots">${t.slots.map(slotHTML).join('')}</div><div class="tc">- ${cr(t)} หน่วยกิต -</div>`; });
+    return h + '</div></div>';
+  }).join('');
+  if (S.orient === 'port') b.querySelectorAll('.term').forEach(t => { const th = t.querySelector('.th'); t.insertBefore(th, t.firstChild); });
+}
+
+function applyStates() {
+  const cur = sel || drag;
+  const xe = $('#extra'); xe.classList.remove('can', 'over'); if (cur && canExtra(cur).ok) xe.classList.add('can');
+  document.querySelectorAll('#board .slot').forEach(el => {
+    el.classList.remove('can', 'locked', 'over');
+    const lm = el.querySelector('.lm'); if (lm) lm.textContent = '';
+    if (!cur || el.classList.contains('done') || el.classList.contains('warn')) return;
+    const s = slotMap[el.dataset.id], r = canPlace(cur, s);
+    if (r.ok) el.classList.add('can');
+    else if (s.type === T_FREE && r.lock) { el.classList.add('locked'); if (lm) lm.textContent = '🔒 ' + r.reason; }
+  });
+}
+
+function renderSel() {
+  const bar = $('#selbar');
+  if (!sel) { bar.style.display = 'none'; return; }
+  const c = getC(sel); bar.style.display = 'flex';
+  $('#selTxt').textContent = `กำลังเลือก: ${c.code} ${c.name} — ` + (canExtra(sel).ok ? 'ช่องในผังเต็มแล้ว แตะกล่อง “เรียนเกินหน่วยกิต” ใต้ผังเพื่อวาง' : 'แตะช่องสีฟ้าเพื่อวาง');
+}
+
+function renderResults() {
+  const q = query.trim().toLowerCase(), box = $('#results');
+  let list = allCourses().filter(c => !isPlaced(c.code));
+  if (focusSlot) list = list.filter(c => canPlace(c.code, focusSlot).ok);
+  const fn = $('#focusNote');
+  if (focusSlot) { fn.style.display = 'block'; fn.innerHTML = 'แสดงเฉพาะวิชาที่ลงช่อง “' + esc(focusSlot.type === T_REQ ? focusSlot.req : focusSlot.text) + '” ได้ · <a href="#" id="unfocus">ยกเลิกตัวกรอง</a>'; }
+  else fn.style.display = 'none';
+  if (q) list = list.filter(c => (c.code + ' ' + c.name).toLowerCase().indexOf(q) >= 0);
+  const total = list.length; list = list.slice(0, 40);
+  let h = list.map(c => `<div class="chip ${sel === c.code ? 'on' : ''}" draggable="true" data-code="${esc(c.code)}">
+    <span class="cd">${esc(c.code)}</span><span class="nm">${esc(c.name)}</span>${c.custom ? '<span class="tag">เพิ่มเอง · ' + esc((c.groups[0] || FREE).replace(/^วิชา(เลือก|บังคับ)(ใน)?/, '')) + '</span>' : ''}<span class="cr">${c.credits} นก.</span>${c.custom ? `<button class="del" data-del="${esc(c.code)}" title="ลบวิชาที่เพิ่มเอง">×</button>` : ''}</div>`).join('');
+  const raw = query.trim();
+  if (raw && /^[A-Za-z0-9\-]{3,}$/.test(raw) && !allCourses().some(c => c.code.toLowerCase() === raw.toLowerCase()))
+    h += `<div class="chip add" data-add="${esc(raw)}">+ ไม่พบในระบบ: เพิ่มรหัส “${esc(raw)}” (เลือกกลุ่มวิชาเอง)</div>`;
+  if (!h) h = '<div style="color:#6b7280;font-size:13px;padding:6px">ไม่พบวิชา</div>';
+  if (total > 40) h += `<div style="color:#6b7280;font-size:12px;padding:4px">แสดง 40 จาก ${total} รายการ — พิมพ์เพื่อค้นหาเพิ่ม</div>`;
+  box.innerHTML = h;
+}
+
+/* ---------- events ---------- */
+function bind() {
+  $('#plan').onchange = e => { S.planId = e.target.value; buildCM(); const p = D.plans.find(x => x.id === S.planId); if (p) S.orient = p.orient; sel = null; focusSlot = null; save(); render(); };
+  $('#stName').oninput = e => { S.name = e.target.value; save(); renderStats(); };
+  $('#stId').oninput = e => { S.sid = e.target.value; save(); renderStats(); };
+  $('#oL').onclick = () => { S.orient = 'land'; save(); render(); };
+  $('#oP').onclick = () => { S.orient = 'port'; save(); render(); };
+  $('#q').oninput = e => { query = e.target.value; renderResults(); };
+  $('#selX').onclick = () => { sel = null; renderSel(); renderResults(); applyStates(); };
+  $('#bReset').onclick = () => { if (confirm('ล้างวิชาที่วางในผังนี้ทั้งหมด?')) { S.place[S.planId] = {}; ex().length = 0; save(); render(); } };
+  $('#bPrint').onclick = doPrint; $('#bPng').onclick = doPng;
+  $('#cCancel').onclick = () => $('#mCustom').style.display = 'none';
+  $('#iClose').onclick = () => $('#mImg').style.display = 'none';
+  $('#cOk').onclick = addCustom;
+
+  $('#results').addEventListener('click', e => {
+    if (e.target.id === 'unfocus') { e.preventDefault(); focusSlot = null; renderResults(); return; }
+    const del = e.target.closest('[data-del]');
+    if (del) { const code = del.dataset.del; Object.keys(S.place).forEach(p => Object.keys(S.place[p]).forEach(k => { if (S.place[p][k] === code) delete S.place[p][k]; })); delete S.custom[code]; Object.keys(S.extra || {}).forEach(p => S.extra[p] = S.extra[p].filter(x => x !== code)); if (sel === code) sel = null; save(); render(); return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { openCustom(add.dataset.add); return; }
+    const ch = e.target.closest('.chip[data-code]');
+    if (ch) { sel = (sel === ch.dataset.code) ? null : ch.dataset.code; renderSel(); renderResults(); applyStates(); }
+  });
+  $('#results').addEventListener('dragstart', e => {
+    const ch = e.target.closest('.chip[data-code]'); if (!ch) return;
+    drag = ch.dataset.code; e.dataTransfer.setData('text/plain', drag); e.dataTransfer.effectAllowed = 'move';
+    setTimeout(applyStates, 0);
+  });
+  $('#results').addEventListener('dragend', () => { drag = null; applyStates(); });
+
+  const xb = $('#extra');
+  xb.addEventListener('click', e => {
+    const x = e.target.closest('[data-xe]');
+    if (x) { const l = ex(); l.splice(l.indexOf(x.dataset.xe), 1); save(); render(); return; }
+    if (sel) tryExtra(sel);
+  });
+  xb.addEventListener('dragover', e => { if (drag && canExtra(drag).ok) { e.preventDefault(); xb.classList.add('over'); } });
+  xb.addEventListener('dragleave', () => xb.classList.remove('over'));
+  xb.addEventListener('drop', e => { e.preventDefault(); xb.classList.remove('over'); const code = drag || e.dataTransfer.getData('text/plain'); drag = null; tryExtra(code); });
+  const board = $('#board');
+  board.addEventListener('click', e => {
+    const x = e.target.closest('[data-x]'); if (x) { unplace(x.dataset.x); return; }
+    const el = e.target.closest('.slot'); if (!el || el.classList.contains('done') || el.classList.contains('warn')) return;
+    const s = slotMap[el.dataset.id];
+    if (sel) {
+      const r = canPlace(sel, s);
+      if (r.ok) { place(s.id, sel); sel = null; focusSlot = null; renderSel(); renderResults(); }
+      else toast(r.reason + (canExtra(sel).ok ? ' · หรือวางในกล่อง “เรียนเกินหน่วยกิต” ใต้ผัง' : ''));
+    } else {
+      focusSlot = s; renderResults(); $('#results').scrollTop = 0;
+      toast('แสดงวิชาที่ลงช่องนี้ได้ที่ช่องค้นหาด้านบน'); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+  board.addEventListener('dragover', e => {
+    const el = e.target.closest('.slot'); if (!el || !drag) return;
+    if (canPlace(drag, slotMap[el.dataset.id]).ok) { e.preventDefault(); el.classList.add('over'); }
+  });
+  board.addEventListener('dragleave', e => { const el = e.target.closest('.slot'); if (el) el.classList.remove('over'); });
+  board.addEventListener('drop', e => {
+    const el = e.target.closest('.slot'); if (!el) return; e.preventDefault();
+    const code = drag || e.dataTransfer.getData('text/plain'), s = slotMap[el.dataset.id], r = canPlace(code, s);
+    drag = null;
+    if (r.ok) { place(s.id, code); sel = null; renderSel(); renderResults(); } else { toast(r.reason); applyStates(); }
+  });
+}
+
+function guessGroups(code, names) {
+  const tk = planTokens();
+  const ok = (D.guess || []).filter(x => code.indexOf(x.prefix) === 0 && (!(x.cur || []).length || x.cur.some(t => tk.indexOf(t.toLowerCase()) >= 0)));
+  const byLen = (a, b) => b.prefix.length - a.prefix.length;
+  const pool = ok.filter(x => (x.cur || []).length).sort(byLen).concat(ok.filter(x => !(x.cur || []).length).sort(byLen));
+  for (const r of pool) { const g = names.filter(n => r.kw.some(k => n.indexOf(k) >= 0)); if (g.length) return g; }
+  return [];
+}
+function openCustom(code) {
+  $('#cCode').value = code; $('#cName').value = ''; $('#cCr').value = '3';
+  const names = []; planSlots().forEach(s => { if (s.type === T_GRP) sgOf(s).forEach(g => { if (names.indexOf(g) < 0) names.push(g); }); });
+  $('#cGrp').innerHTML = names.map(n => `<option>${esc(n)}</option>`).join('') + `<option>${FREE}</option>`;
+  const g = guessGroups(code, names);
+  $('#cHint').innerHTML = g.length
+    ? (g.length === 1 ? 'รหัสวิชานี้น่าจะอยู่ในหมวด <b>' + esc(g[0]) + '</b> โปรดตรวจสอบกับเล่มหลักสูตรอีกครั้ง'
+      : 'รหัสวิชานี้อาจอยู่ในหมวด <b>' + g.map(esc).join('</b> หรือ <b>') + '</b> โปรดเลือกกลุ่มวิชาให้ถูกต้องตามเล่มหลักสูตร')
+    : 'ไม่สามารถเดากลุ่มจากรหัสนี้ได้ โปรดเลือกกลุ่มวิชาให้ถูกต้องตามเล่มหลักสูตร (ถ้าเป็นวิชานอกหลักสูตร ให้เลือก “วิชาเลือกเสรี”)';
+  $('#cGrp').value = g.length ? g[0] : FREE;
+  $('#mCustom').style.display = 'flex';
+}
+function addCustom() {
+  const code = $('#cCode').value.trim();
+  if (CM[code] || S.custom[code]) { toast('รหัสนี้มีอยู่แล้ว'); return; }
+  const grp = $('#cGrp').value || FREE;
+  S.custom[code] = { code: code, name: $('#cName').value.trim() || '(ไม่ระบุชื่อวิชา)', credits: Number($('#cCr').value) || 3, groups: [grp], overflow: grp !== FREE, custom: true };
+  sel = code; query = ''; $('#q').value = ''; $('#mCustom').style.display = 'none';
+  save(); render(); toast('เพิ่มแล้ว — แตะช่องสีฟ้าเพื่อวาง');
+}
+
+/* ---------- print / PNG (A4 1 หน้า) ---------- */
+function buildClone() {
+  const host = $('#printHost'); host.innerHTML = '';
+  const land = S.orient === 'land', W = land ? 1060 : 730, H = land ? 730 : 1060;
+  const cl = $('#sheet').cloneNode(true); cl.removeAttribute('id');
+  cl.querySelectorAll('.x,.lm,.xe').forEach(e => e.remove());
+  cl.querySelectorAll('.extra.empty').forEach(e => e.remove());
+  cl.querySelectorAll('.can,.locked,.over').forEach(e => e.classList.remove('can', 'locked', 'over'));
+  cl.classList.add('fixed'); cl.style.width = W + 'px'; cl.style.height = H + 'px';
+  host.appendChild(cl);
+  const inner = cl.querySelector('.sheetInner'); let s = 1;
+  const st = document.createElement('div'); st.className = 'stamp';
+  st.textContent = 'พิมพ์/บันทึกเมื่อ ' + new Date().toLocaleString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.';
+  inner.appendChild(st);
+  for (let i = 0; i < 14; i++) {
+    inner.style.transform = 'none'; inner.style.width = (W / s) + 'px';
+    const ns = Math.min(1, H / inner.offsetHeight);
+    if (Math.abs(ns - s) < 0.003) { s = ns; break; }
+    s = ns;
+  }
+  s *= 0.985; inner.style.width = (W / s) + 'px'; inner.style.transform = 'scale(' + s + ')';
+  return { cl: cl, W: W, H: H };
+}
+function doPrint() {
+  $('#pageStyle').textContent = '@page{size:A4 ' + (S.orient === 'land' ? 'landscape' : 'portrait') + ';margin:8mm}';
+  buildClone();
+  setTimeout(() => window.print(), 150);
+}
+window.addEventListener('afterprint', () => { $('#printHost').innerHTML = ''; });
+
+function doPng() {
+  if (typeof html2canvas === 'undefined') { toast('โหลดไลบรารีบันทึกรูปไม่สำเร็จ'); return; }
+  toast('กำลังสร้างรูปภาพ...');
+  const b = buildClone();
+  html2canvas(b.cl, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, width: b.W, height: b.H, windowWidth: b.W + 40,
+    onclone: d => { const h = d.getElementById('printHost'); if (h) h.style.cssText = 'position:static'; } })
+  .then(cv => {
+    const url = cv.toDataURL('image/png');
+    $('#pngImg').src = url;
+    const a = $('#pngDl'); a.href = url; a.download = 'ผังหลักสูตร-' + (S.sid || 'CDM') + '.png';
+    $('#mImg').style.display = 'flex';
+    $('#printHost').innerHTML = '';
+    if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) a.click();
+  })
+  .catch(err => { $('#printHost').innerHTML = ''; toast('สร้างรูปไม่สำเร็จ: ' + (err.message || err)); });
+}
+</script>
+</body>
+</html>
